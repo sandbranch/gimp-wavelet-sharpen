@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wavelet sharpen for GIMP 3: Marco Rossini's plug-in, ported</title>
+<meta name="description" content="The wavelet sharpen plug-in for GIMP 3: sharpen by raising the contrast of chosen wavelet scales, with a radius for how unsharp the original is, at full 16-bit and floating point precision. Marco Rossini's plug-in, ported by sandbranch.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Wavelet sharpen for GIMP 3">
+<meta property="og:description" content="Increase apparent sharpness by amplifying chosen wavelet scales, with a radius for how unsharp the original is. Marco Rossini's plug-in, ported to GIMP 3.">
+<meta property="og:url" content="https://sandbranch.github.io/gimp-wavelet-sharpen/">
+<meta property="og:image" content="https://sandbranch.github.io/gimp-wavelet-sharpen/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="family" aria-label="The wavelet filters">
+  <div class="wrap">
+    <span class="lead">Marco Rossini's wavelet filters for GIMP 3:</span>
+    <a href="https://sandbranch.github.io/gimp-wavelet-denoise/">Wavelet denoise</a>
+    <a href="https://sandbranch.github.io/gimp-wavelet-sharpen/" aria-current="page">Wavelet sharpen</a>
+    <a href="https://sandbranch.github.io/gegl-wavelet/">gegl-wavelet (both as GEGL filters)</a>
+  </div>
+</nav>
+
+<header class="mast">
+  <div class="wrap">
+    <h1>Wavelet sharpen <small>a GIMP 3 plug-in, version 0.2</small></h1>
+    <p class="lede">Increases the apparent sharpness of an image by raising the contrast of its fine detail. A radius lets you take into account how unsharp the original is.</p>
+    <p class="submitted">Written by Marco Rossini in 2008, first posted to the GIMP Plugin Registry on 29 September 2008. Ported to GIMP 3 by sandbranch.</p>
+  </div>
+</header>
+
+<div class="wrap page">
+<main>
+
+  <h2>What it does</h2>
+  <p>The wavelet decomposition of an image results in multiple images with different frequency content. When the high frequency parts are amplified, the recomposed image appears sharper than the original. That way the frequency which should be amplified most can be selected, and a given unsharpness in the original image can be taken into account.</p>
+  <p>The plug-in is not comparable to GIMP's built-in Sharpen filter; its results are similar to those of the built-in Unsharp Mask. As an option it sharpens only the luminance channel of the YCbCr converted image, which keeps colour artifacts from appearing, especially in noisy images. The sharpness of colour contrast is not critical to the human eye.</p>
+
+  <div class="note"><strong>This is the sandbranch GIMP 3 port.</strong> The original plug-in by <a href="https://github.com/mrossini-ethz">Marco Rossini</a> is at <a href="https://github.com/mrossini-ethz/gimp-wavelet-sharpen">mrossini-ethz/gimp-wavelet-sharpen</a> and supports GIMP 2.x. The port is being offered upstream; until it is merged, this is where it lives.</div>
+
+  <h2>What amount and radius do</h2>
+  <p>The plug-in splits the image into five wavelet scales, from the finest detail to coarse, multiplies the detail of each scale by a gain, and puts the image back together. The amount sets how strong the gains are; the radius moves the strongest gain from the finest scale toward coarser ones. These are the gains at amount 1:</p>
+
+  <figure class="plot gain">
+<svg viewBox="0 0 460 362" role="img" aria-labelledby="gain-title">
+<title id="gain-title">How much each of the five scales is amplified at amount 1, for radius 0, 0.5 and 2</title>
+<text x="170" y="16" font-family="Verdana, DejaVu Sans, sans-serif" font-size="11" fill="#6f685c" text-anchor="middle">scale 1</text>
+<text x="230" y="16" font-family="Verdana, DejaVu Sans, sans-serif" font-size="11" fill="#6f685c" text-anchor="middle">scale 2</text>
+<text x="290" y="16" font-family="Verdana, DejaVu Sans, sans-serif" font-size="11" fill="#6f685c" text-anchor="middle">scale 3</text>
+<text x="350" y="16" font-family="Verdana, DejaVu Sans, sans-serif" font-size="11" fill="#6f685c" text-anchor="middle">scale 4</text>
+<text x="410" y="16" font-family="Verdana, DejaVu Sans, sans-serif" font-size="11" fill="#6f685c" text-anchor="middle">scale 5</text>
+<text x="8" y="84" font-family="Verdana, DejaVu Sans, sans-serif" font-size="12" fill="#3b372f">radius 0</text>
+<line x1="140" y1="114" x2="454" y2="114" stroke="#d8c380"/>
+<line x1="140" y1="78" x2="454" y2="78" stroke="#8a7f6e" stroke-dasharray="3 3"/>
+<rect x="150" y="42.0" width="40" height="72.0" fill="#8a3510" fill-opacity="0.95"/>
+<text x="170" y="38.0" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10" fill="#3b372f" text-anchor="middle">2.00</text>
+<rect x="210" y="59.5" width="40" height="54.5" fill="#8a3510" fill-opacity="0.66"/>
+<text x="230" y="55.5" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10" fill="#3b372f" text-anchor="middle">1.51</text>
+<rect x="270" y="75.5" width="40" height="38.5" fill="#8a3510" fill-opacity="0.39"/>
+<text x="290" y="71.5" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10" fill="#3b372f" text-anchor="middle">1.07</text>
+<rect x="330" y="77.9" width="40" height="36.1" fill="#8a3510" fill-opacity="0.35"/>
+<text x="350" y="73.9" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10" fill="#3b372f" text-anchor="middle">1.00</text>
+<rect x="390" y="78.0" width="40" height="36.0" fill="#8a3510" fill-opacity="0.35"/>
+<text x="410" y="74.0" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10" fill="#3b372f" text-anchor="middle">1.00</text>
+<text x="8" y="188" font-family="Verdana, DejaVu Sans, sans-serif" font-size="12" fill="#3b372f">radius 0.5 (default)</text>
+<line x1="140" y1="218" x2="454" y2="218" stroke="#d8c380"/>
+<line x1="140" y1="182" x2="454" y2="182" stroke="#8a7f6e" stroke-dasharray="3 3"/>
+<rect x="150" y="151.5" width="40" height="66.5" fill="#8a3510" fill-opacity="0.86"/>
+<text x="170" y="147.5" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10" fill="#3b372f" text-anchor="middle">1.85</text>
+<rect x="210" y="151.5" width="40" height="66.5" fill="#8a3510" fill-opacity="0.86"/>
+<text x="230" y="147.5" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10" fill="#3b372f" text-anchor="middle">1.85</text>
+<rect x="270" y="174.0" width="40" height="44.0" fill="#8a3510" fill-opacity="0.48"/>
+<text x="290" y="170.0" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10" fill="#3b372f" text-anchor="middle">1.22</text>
+<rect x="330" y="181.4" width="40" height="36.6" fill="#8a3510" fill-opacity="0.36"/>
+<text x="350" y="177.4" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10" fill="#3b372f" text-anchor="middle">1.02</text>
+<rect x="390" y="182.0" width="40" height="36.0" fill="#8a3510" fill-opacity="0.35"/>
+<text x="410" y="178.0" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10" fill="#3b372f" text-anchor="middle">1.00</text>
+<text x="8" y="292" font-family="Verdana, DejaVu Sans, sans-serif" font-size="12" fill="#3b372f">radius 2</text>
+<line x1="140" y1="322" x2="454" y2="322" stroke="#d8c380"/>
+<line x1="140" y1="286" x2="454" y2="286" stroke="#8a7f6e" stroke-dasharray="3 3"/>
+<rect x="150" y="283.5" width="40" height="38.5" fill="#8a3510" fill-opacity="0.39"/>
+<text x="170" y="279.5" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10" fill="#3b372f" text-anchor="middle">1.07</text>
+<rect x="210" y="267.5" width="40" height="54.5" fill="#8a3510" fill-opacity="0.66"/>
+<text x="230" y="263.5" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10" fill="#3b372f" text-anchor="middle">1.51</text>
+<rect x="270" y="250.0" width="40" height="72.0" fill="#8a3510" fill-opacity="0.95"/>
+<text x="290" y="246.0" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10" fill="#3b372f" text-anchor="middle">2.00</text>
+<rect x="330" y="267.5" width="40" height="54.5" fill="#8a3510" fill-opacity="0.66"/>
+<text x="350" y="263.5" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10" fill="#3b372f" text-anchor="middle">1.51</text>
+<rect x="390" y="283.5" width="40" height="38.5" fill="#8a3510" fill-opacity="0.39"/>
+<text x="410" y="279.5" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10" fill="#3b372f" text-anchor="middle">1.07</text>
+<text x="140" y="352" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10.5" fill="#6f685c">dashed line: 1.00, unchanged. Scale 1 is the finest detail.</text>
+</svg>
+
+    <figcaption><b>Computed with the plug-in's own formula,</b> <span class="mono">gain = amount &times; exp(&minus;(level &minus; radius)&sup2; / 1.5) + 1</span>, where level 0 is scale 1. A radius of 0 or 0.5 lifts the finest detail; a radius of 2 leaves it nearly alone and lifts broader structures, which suits a blurred picture with noise in it.</figcaption>
+  </figure>
+
+  <h2>New in the GIMP 3 version</h2>
+  <ul>
+    <li>Runs in GIMP 3.0 and newer.</li>
+    <li>16-bit and floating point images are sharpened at full precision, in the colour space of the image. Floating point images are not clipped.</li>
+    <li>Scripts use the same arguments as before, and GIMP remembers the last used settings. GIMP's standard Reset, Load and Save Settings replace the reset button.</li>
+    <li>The preview shows the alpha channel instead of full opacity.</li>
+    <li>Builds with current compilers again (it failed with GCC 10 and newer). Fixed: reading outside of selections smaller than 32 pixels, and a "Sharpen luminance only" conversion that was not exactly reversible at 16 bit and float.</li>
+    <li>Indexed images, layer groups and locked layers are refused with a message. Nothing is changed when the amount is 0.</li>
+    <li>Dutch and Greek translations.</li>
+  </ul>
+
+  <h2>Using it</h2>
+  <p>Find it under <b>Filters &gt; Enhance &gt; Wavelet sharpen</b>. It works on RGB and grayscale images of any precision: 8 and 16 bit integer and floating point. The alpha channel is never sharpened. There are two situations where you want it:</p>
+  <h3>A picture in focus, softened by aliasing</h3>
+  <ol>
+    <li>Set the amount of sharpening with the slider.</li>
+    <li>Keep "Sharpen luminance only" on to avoid colour artifacts, especially in noisy images.</li>
+    <li>The radius can stay at 0.5.</li>
+  </ol>
+  <h3>A picture out of focus</h3>
+  <ol>
+    <li>Set the amount rather high at first.</li>
+    <li>Adjust the radius to choose which part of the image gets more contrast. For blurred pictures set it high: that sharpens slowly varying features and leaves high frequency noise alone. Use low values if the image has many details.</li>
+    <li>Set the amount back to a value that pleases your eye.</li>
+    <li>Keep "Sharpen luminance only" on to avoid colour artifacts.</li>
+  </ol>
+
+  <h2>Getting it</h2>
+  <p>There is no release of the GIMP 3 version yet; a release is coming. Until then, build it from source. It needs GIMP 3.0 or newer. For GIMP 2.x use version 0.1.2 from <a href="https://github.com/mrossini-ethz/gimp-wavelet-sharpen">the original repository</a>.</p>
+  <p>Building needs meson, ninja, a C compiler, gettext and the GIMP development files (<code>libgimp-3.0-dev</code> on Debian and Ubuntu, <code>gimp-devel</code> on Fedora).</p>
+  <h3>System wide</h3>
+<pre><code>git clone https://github.com/sandbranch/gimp-wavelet-sharpen.git
+cd gimp-wavelet-sharpen
+meson setup build
+ninja -C build
+sudo ninja -C build install</code></pre>
+  <h3>For your user only</h3>
+  <p>Into the plug-ins folder of your GIMP profile (see Edit &gt; Preferences &gt; Folders &gt; Plug-ins in GIMP for the exact path):</p>
+<pre><code>meson setup build -Dplugindir=$HOME/.config/GIMP/3.2/plug-ins
+ninja -C build install</code></pre>
+  <p>Restart GIMP after installing. <code>tests/run.sh</code> builds the plug-in and runs its tests in GIMP without a window, with a throwaway profile; see <a href="https://github.com/sandbranch/gimp-wavelet-sharpen/blob/gimp3/INSTALL">INSTALL</a>.</p>
+
+  <h2>From scripts</h2>
+  <p>The procedure is <code>plug-in-wavelet-sharpen</code>, with the arguments <code>amount</code> (0 to 10), <code>radius</code> (0 to 2) and <code>luminance</code> (sharpen the luminance only), the same names as in the GIMP 2 version.</p>
+
+  <h2>Also in this family</h2>
+  <p><a href="https://sandbranch.github.io/gimp-wavelet-denoise/">Wavelet denoise</a> is Marco's other wavelet plug-in, ported the same way. <a href="https://sandbranch.github.io/gegl-wavelet/">gegl-wavelet</a> has both methods as non-destructive GEGL filters: they preview on the canvas with split view and stay editable in the layer's filter list.</p>
+
+  <h2>History</h2>
+  <ul class="history">
+    <li><b>0.1-beta</b><span>First release.</span></li>
+    <li><b>0.1</b><span>gettext support and a German translation, Makefiles, licence changed from GPLv2 to GPLv2+.</span></li>
+    <li><b>0.1.1</b><span>Italian and Russian translations.</span></li>
+    <li><b>0.1.2</b><span>Polish and Estonian translations. The last GIMP 2 version.</span></li>
+    <li><b>0.2</b><span>The GIMP 3 port, with tests and a meson build. See the <a href="https://github.com/sandbranch/gimp-wavelet-sharpen/blob/gimp3/ChangeLog">ChangeLog</a>.</span></li>
+  </ul>
+  <p>The plug-in's first home was its page on the GIMP Plugin Registry, which is offline now; the <a href="https://web.archive.org/web/2011/http://registry.gimp.org/node/9836">Wayback Machine keeps a copy</a>.</p>
+
+  <h2>Credits</h2>
+  <div class="credits">
+    <p><b>Marco Rossini</b> wrote the plug-in (<a href="https://github.com/mrossini-ethz/gimp-wavelet-sharpen">original repository</a>). Some code is copied or altered from <a href="https://ufraw.sourceforge.net/">UFRaw</a> by Udi Fuchs; Marco also thanks Dave Coffin for <a href="https://www.dechifro.org/dcraw/">dcraw</a> and the original code.</p>
+    <p>Translations: Marco Rossini (English, German), Carlo Baldassi (Italian), Alexandre Prokoudine (Russian), Michal Predotka (Polish), Jyri Liira (Estonian), Richard van der Luit (Dutch), Chris Sakalis (Greek).</p>
+    <p>Marco also thanks RomanA for all kinds of support, the GIMP team, and the people who invented wavelets.</p>
+    <p>The GIMP 3 port is by sandbranch.</p>
+  </div>
+
+</main>
+
+<aside>
+  <div class="box">
+    <h2>At a glance</h2>
+    <dl>
+      <dt>Version</dt><dd>0.2, for GIMP 3.0 and newer</dd>
+      <dt>Release</dt><dd>Not yet: build from source</dd>
+      <dt>Menu</dt><dd>Filters &gt; Enhance &gt; Wavelet sharpen</dd>
+      <dt>Images</dt><dd>RGB and grayscale; 8 bit, 16 bit and float. Alpha is never sharpened.</dd>
+      <dt>Settings</dt><dd>Amount 0 to 10, radius 0 to 2 (default 0.5), sharpen luminance only (on)</dd>
+      <dt>License</dt><dd>GNU GPL version 2 or later (<a href="https://github.com/sandbranch/gimp-wavelet-sharpen/blob/gimp3/COPYING">COPYING</a>)</dd>
+      <dt>Source</dt><dd><a href="https://github.com/sandbranch/gimp-wavelet-sharpen">sandbranch/gimp-wavelet-sharpen</a></dd>
+      <dt>Problems</dt><dd><a href="https://github.com/sandbranch/gimp-wavelet-sharpen/issues">Report an issue</a></dd>
+      <dt>Original</dt><dd><a href="https://github.com/mrossini-ethz/gimp-wavelet-sharpen">mrossini-ethz/gimp-wavelet-sharpen</a></dd>
+    </dl>
+    <ul class="tags" aria-label="Tags">
+      <li>sharpen</li><li>wavelet</li><li>luminance</li><li>YCbCr</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h2>Translations</h2>
+    <p style="margin:0">German, Dutch, Estonian, Greek, Italian, Polish and Russian come with the plug-in. To add yours, see <a href="https://github.com/sandbranch/gimp-wavelet-sharpen/blob/gimp3/TRANSLATIONS">TRANSLATIONS</a>.</p>
+  </div>
+</aside>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>Wavelet sharpen for GIMP 3. Source and issues on <a href="https://github.com/sandbranch/gimp-wavelet-sharpen">GitHub</a>.</p>
+    <p>Siblings: <a href="https://sandbranch.github.io/gimp-wavelet-denoise/">Wavelet denoise</a> and <a href="https://sandbranch.github.io/gegl-wavelet/">gegl-wavelet</a>. More GIMP 3 plug-ins at <a href="https://github.com/sandbranch">github.com/sandbranch</a>.</p>
+  </div>
+</footer>
+
+</body>
+</html>
