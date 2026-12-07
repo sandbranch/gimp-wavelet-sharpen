@@ -42,6 +42,16 @@
 
   <div class="note"><strong>This is the sandbranch GIMP 3 port.</strong> The original plug-in by <a href="https://github.com/mrossini-ethz">Marco Rossini</a> is at <a href="https://github.com/mrossini-ethz/gimp-wavelet-sharpen">mrossini-ethz/gimp-wavelet-sharpen</a> and supports GIMP 2.x. The port is being offered upstream; until it is merged, this is where it lives.</div>
 
+  <div class="pair">
+    <div class="two">
+      <figure><img src="img/sharpen-before.jpg" width="800" height="480" alt="Detail of the dome of Kirkgate Market, Leeds, slightly soft"><p class="lbl">Before</p></figure>
+      <figure><img src="img/sharpen-after.jpg" width="800" height="480" alt="The same detail after wavelet sharpen: the panel seams and the stone edges are crisper"><p class="lbl">After</p></figure>
+    </div>
+    <figcaption class="note">The dome of Kirkgate Market, Leeds, shown at 200&nbsp;%, amount 1, radius 0.5, luminance only.
+    Photo: <a href="https://commons.wikimedia.org/wiki/File:Kirkgate_Market_02.jpg">Kirkgate Market 02</a> by Immanuel Giel, Wikimedia Commons, CC0.
+    Made with <code>wavelet:sharpen</code> from gegl-wavelet, which gives the same result as the plug-in; <a href="https://github.com/sandbranch/gegl-wavelet/blob/gh-pages/tools/make-examples.sh">a script</a> rebuilds it.</figcaption>
+  </div>
+
   <h2>What amount and radius do</h2>
   <p>The plug-in splits the image into five wavelet scales, from the finest detail to coarse, multiplies the detail of each scale by a gain, and puts the image back together. The amount sets how strong the gains are; the radius moves the strongest gain from the finest scale toward coarser ones. These are the gains at amount 1:</p>
 
